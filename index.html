@@ -35,7 +35,7 @@ textarea{flex:1;background:var(--card);color:var(--tx);border:1px solid var(--li
 import { CHARACTERS, TOPICS, JUDGES } from "./data.js";
 
 // ★ここを自分の値に変える
-const API = "https://ai-responsebattle.vercel.app/api/game";
+const API = "https://YOUR-PROJECT.vercel.app/api/game";
 const SITEKEY = "1x00000000000000000000AA"; // テスト用キー(本番はTurnstileのサイトキーに)
 
 const $ = (s) => document.querySelector(s);
@@ -45,6 +45,7 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 let G = null, tsToken = "", tsId = null, busy = false;
+const LAST = 5; // ユーザーのリプ回数(AIの返信は4回。5回目で採点へ)
 
 async function api(action, body) {
   const r = await fetch(API + "?action=" + action, {
@@ -66,7 +67,7 @@ function setGauge(s) {
 async function home(msg = "") {
   tsToken = "";
   app.innerHTML = `<h1>レスバAI</h1>
-    <p class="sub">Xの高度なくだらない投稿に、リプで言い返せ。10往復したら審判5人が採点!</p>
+    <p class="sub">Xの高度なくだらない投稿に、リプで言い返せ。5回リプしたら審判5人が採点!</p>
     <div class="gauge" id="gauge">読み込み中…</div><div class="bar" id="bar"><i></i></div>
     <div id="ts" style="margin:14px 0"></div>
     <button id="start" disabled>レスバ開始</button><p id="msg">${esc(msg)}</p>`;
@@ -137,7 +138,7 @@ function post(kind, name, text) {
 }
 
 function chat() {
-  app.innerHTML = `<div class="top"><b>${esc(G.character.name)}</b><span id="cnt">0/10</span></div>
+  app.innerHTML = `<div class="top"><b>${esc(G.character.name)}</b><span id="cnt">0/5</span></div>
     <div id="feed"></div>
     <div class="inbox"><textarea id="inp" maxlength="100" rows="2" placeholder="リプを書く(100字まで)"></textarea>
     <button id="send">リプ</button></div><p id="msg"></p>`;
@@ -150,16 +151,22 @@ async function send() {
   if (!text || busy) return;
   busy = true; $("#send").disabled = true; $("#msg").textContent = ""; inp.value = "";
   const mine = post("you", "あなた", text);
+  if (G.turn === LAST - 1) { // 最後のリプ: AIは返さず、そのまま採点へ
+    G.history.push({ role: "user", text });
+    G.turn++; $("#cnt").textContent = G.turn + "/" + LAST;
+    return finish();
+  }
   const ai = post("ai", G.character.name, "…");
   try {
     const r = await api("reply", { token: G.token, history: G.history, message: text });
     ai.querySelector(".t").textContent = r.reply;
     G.history.push({ role: "user", text }, { role: "ai", text: r.reply });
-    G.turn++; $("#cnt").textContent = G.turn + "/10";
-    if (G.turn >= 10) return finish();
-  } catch {
+    G.turn++; $("#cnt").textContent = G.turn + "/" + LAST;
+  } catch (e) {
     mine.remove(); ai.remove(); inp.value = text;
-    $("#msg").textContent = "通信エラー。もう一度送ってね。";
+    $("#msg").textContent = e.data?.error === "turns"
+      ? "このレスバは回数オーバーです。ページを更新して、新しく始めてね。"
+      : "通信エラー。もう一度送ってね。";
   }
   busy = false; $("#send").disabled = false;
 }
