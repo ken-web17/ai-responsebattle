@@ -33,10 +33,7 @@ textarea{flex:1;background:var(--card);color:var(--tx);border:1px solid var(--li
 <main id="app"></main>
 <script type="module">
 import { CHARACTERS, TOPICS, JUDGES } from "./data.js";
-
-// ★ここを自分の値に変える
-const API = "https://YOUR-PROJECT.vercel.app/api/game";
-const SITEKEY = "1x00000000000000000000AA"; // テスト用キー(本番はTurnstileのサイトキーに)
+import { API, SITEKEY } from "./config.js"; // 設定は config.js にまとめた
 
 const $ = (s) => document.querySelector(s);
 const app = $("#app");
