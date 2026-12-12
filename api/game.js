@@ -47,7 +47,7 @@ async function human(token, ip) {
 }
 
 async function gemini(system, contents, cfg = {}) {
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+  const call = () => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
     body: JSON.stringify({
@@ -56,6 +56,11 @@ async function gemini(system, contents, cfg = {}) {
       generationConfig: { temperature: 1, ...cfg },
     }),
   });
+  let r = await call();
+  if ([429, 500, 503].includes(r.status)) {
+    await new Promise((t) => setTimeout(t, 2000)); // 混んでいたら2秒待って1回だけやり直す
+    r = await call();
+  }
   if (!r.ok) throw new Error("gemini " + r.status);
   const j = await r.json();
   return (j.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
@@ -166,9 +171,10 @@ export default async function handler(req, res) {
           `JSONのみで答える: {"judges":[{"id":"審判id","score":数字,"comment":"..."}]}`;
         const raw = await gemini("あなたはレスバの審判団です。", [{ role: "user", parts: [{ text: prompt }] }], {
           responseMimeType: "application/json",
-          maxOutputTokens: 800,
+          maxOutputTokens: 2000,
         });
-        const out = JSON.parse(raw).judges;
+        const parsed = JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/g, "").trim());
+        const out = Array.isArray(parsed) ? parsed : parsed.judges;
         const list = judges.map((j) => {
           const o = out.find((x) => x.id === j.id) || {};
           return {
@@ -193,6 +199,6 @@ export default async function handler(req, res) {
     return res.status(404).json({ error: "action" });
   } catch (e) {
     console.error(e);
-    return res.status(502).json({ error: "server" });
+    return res.status(502).json({ error: "server", detail: String(e.message || e).slice(0, 80) });
   }
 }
