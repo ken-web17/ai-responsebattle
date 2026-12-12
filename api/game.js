@@ -4,7 +4,7 @@ import { CHARACTERS, JUDGES, COMMON_RULES, DAILY_LIMIT, spinRoulette, gaugeText 
 const env = process.env;
 const REDIS_URL = env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL;
 const REDIS_TOKEN = env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN;
-const MODEL = env.GEMINI_MODEL || "gemini-2.5-flash-lite";
+const MODEL = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const MAX_TURNS = 10;
 
 // ---------- 小さな道具 ----------
@@ -53,7 +53,7 @@ async function gemini(system, contents, cfg = {}) {
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
       contents,
-      generationConfig: { temperature: 1, thinkingConfig: { thinkingBudget: 0 }, ...cfg },
+      generationConfig: { temperature: 1, ...cfg },
     }),
   });
   if (!r.ok) throw new Error("gemini " + r.status);
