@@ -174,8 +174,9 @@ async function finish() {
   $("#msg").textContent = "審判が採点中…";
   try {
     result(await api("judge", { token: G.token, history: G.history }));
-  } catch {
-    $("#msg").innerHTML = `採点に失敗しました。 <button id="retry">もう一度採点</button>`;
+  } catch (e) {
+    const d = e.data?.detail ? `(${esc(e.data.detail)}) ` : "";
+    $("#msg").innerHTML = `採点に失敗しました。${d}<button id="retry">もう一度採点</button>`;
     $("#retry").onclick = finish;
   }
   busy = false;
