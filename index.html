@@ -297,7 +297,7 @@ function result(r) {
     <div class="mw"><div class="meter"><div class="fill" id="fill"></div></div><div class="line"><span>🚩 勝ちライン 50点</span></div><div class="verdict" id="vd"></div></div>
     <div class="jgrid">${r.judges.map((j) => `<div class="jr">${av(j.emoji, j.handle, 64)}<div class="jn">${esc(j.nick)}</div><div class="id">${esc(j.handle)}</div>
       <div class="job">${esc(j.job)}</div><div class="sc">${j.score}<small>点</small></div><div class="cm">${esc(j.comment)}</div></div>`).join("")}</div>
-    <div class="pad"><button class="btn blue" id="again">もう一回レスバする</button></div>`;
+    <div class="pad" style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn blue" id="share">📷 結果を画像にして共有</button><button class="btn" id="again">もう一回レスバする</button></div>`;
   window.scrollTo(0, 0);
   const mw = $(".mw"); let crossed = false;
   const win = () => { mw.classList.add("win"); $("#vd").textContent = "🎉 勝ち!"; $("#vd").classList.add("pop"); };
@@ -311,6 +311,95 @@ function result(r) {
     else if (!crossed) win();
   }, 2500);
   $("#again").onclick = () => home();
+  $("#share").onclick = () => shareCard(r);
+}
+
+// ---------- 結果の画像(共有用) ----------
+function wrap(x, text, px, y, maxW, lh, maxLines) {
+  let line = "", lines = [];
+  for (const ch of text) {
+    if (x.measureText(line + ch).width > maxW) { lines.push(line); line = ch; } else line += ch;
+  }
+  lines.push(line);
+  if (lines.length > maxLines) { lines.length = maxLines; lines[maxLines - 1] = lines[maxLines - 1].slice(0, -1) + "…"; }
+  lines.forEach((l, i) => x.fillText(l, px, y + i * lh));
+}
+async function makeCard(r) {
+  const W = 1080, H = 1350, c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const x = c.getContext("2d");
+  const F = 'system-ui,"Hiragino Sans","Noto Sans JP","Apple Color Emoji","Segoe UI Emoji",sans-serif';
+  const win = r.average >= 50, col = win ? "#1d9bf0" : "#f4212e";
+  const fit = (t, maxW, size, wt) => { let s = size; do { x.font = `${wt} ${s}px ${F}`; s -= 2; } while (x.measureText(t).width > maxW && s > 12); };
+  const avatar = (emoji, key, cx, cy, rad) => {
+    x.fillStyle = `hsl(${hue(key)} 45% 28%)`; x.beginPath(); x.arc(cx, cy, rad, 0, Math.PI * 2); x.fill();
+    x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = `${rad}px ${F}`; x.fillText(emoji, cx, cy + 4);
+  };
+  x.fillStyle = "#000"; x.fillRect(0, 0, W, H);
+  x.strokeStyle = "#2f3336"; x.lineWidth = 4; x.strokeRect(2, 2, W - 4, H - 4);
+  // ロゴとタイトル
+  x.strokeStyle = "#fff"; x.lineWidth = 4; x.beginPath(); x.roundRect(60, 50, 90, 90, 20); x.stroke();
+  x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "alphabetic"; x.font = `900 64px ${F}`; x.fillText("レ", 105, 120);
+  x.textAlign = "left"; x.fillStyle = "#e7e9ea"; x.font = `800 44px ${F}`; x.fillText("レスバ結果", 175, 110);
+  // 相手とお題
+  const ch = G.character;
+  avatar(ch.emoji, ch.handle, 110, 230, 50);
+  x.textAlign = "left"; x.textBaseline = "alphabetic"; x.fillStyle = "#e7e9ea"; fit(ch.name, 780, 38, 800); x.fillText(ch.name, 190, 222);
+  x.fillStyle = "#71767b"; x.font = `500 28px ${F}`; x.fillText(ch.handle, 190, 262);
+  x.fillStyle = "#e7e9ea"; x.font = `500 36px ${F}`; wrap(x, G.topic, 60, 340, 960, 52, 3);
+  // 点数
+  x.font = `900 210px ${F}`; const nw = x.measureText(String(r.average)).width;
+  x.font = `800 56px ${F}`; const pw = x.measureText("点").width + 10;
+  const sx = (W - nw - pw) / 2;
+  x.textAlign = "left"; x.fillStyle = col;
+  x.font = `900 210px ${F}`; x.fillText(String(r.average), sx, 640);
+  x.font = `800 56px ${F}`; x.fillText("点", sx + nw + 10, 640); x.textAlign = "center";
+  x.fillStyle = "#e7e9ea"; x.font = `900 60px ${F}`;
+  x.fillText(r.interrupted ? "🚨 ルール違反で強制終了" : win ? "🎉 あなたの勝ち!" : "😢 AIの勝ち…", W / 2, 740);
+  // バー
+  const bx = 80, bw = 920, by = 790;
+  x.fillStyle = "#16181c"; x.beginPath(); x.roundRect(bx, by, bw, 36, 18); x.fill();
+  if (r.average > 0) { x.fillStyle = col; x.beginPath(); x.roundRect(bx, by, Math.max(36, bw * r.average / 100), 36, 18); x.fill(); }
+  x.strokeStyle = "#ffd400"; x.lineWidth = 4; x.setLineDash([8, 6]); x.beginPath(); x.moveTo(bx + bw / 2, by - 14); x.lineTo(bx + bw / 2, by + 50); x.stroke(); x.setLineDash([]);
+  x.fillStyle = "#ffd400"; x.font = `600 26px ${F}`; x.fillText("🚩 勝ちライン 50点", bx + bw / 2, by + 88);
+  // 審判5人
+  r.judges.forEach((j, i) => {
+    const cx = 60 + 96 + i * 192;
+    avatar(j.emoji, j.handle, cx, 1000, 52);
+    x.textAlign = "center"; x.textBaseline = "alphabetic"; x.fillStyle = "#e7e9ea"; fit(j.nick, 176, 26, 800); x.fillText(j.nick, cx, 1100);
+    x.fillStyle = "#71767b"; fit(j.job, 176, 22, 500); x.fillText(j.job, cx, 1135);
+    x.font = `900 60px ${F}`; const sw = x.measureText(String(j.score)).width;
+    x.font = `600 24px ${F}`; const tw = x.measureText("点").width + 4;
+    const s0 = cx - (sw + tw) / 2;
+    x.textAlign = "left"; x.fillStyle = "#e7e9ea"; x.font = `900 60px ${F}`; x.fillText(String(j.score), s0, 1210);
+    x.fillStyle = "#71767b"; x.font = `600 24px ${F}`; x.fillText("点", s0 + sw + 4, 1210); x.textAlign = "center";
+  });
+  x.textAlign = "center"; x.fillStyle = "#71767b"; x.font = `600 30px ${F}`;
+  x.fillText("#レスバ  " + location.host, W / 2, 1300);
+  return new Promise((res) => c.toBlob(res, "image/png"));
+}
+async function shareCard(r) {
+  const btn = $("#share"); btn.disabled = true; btn.textContent = "画像を作成中…";
+  let blob;
+  try { blob = await makeCard(r); } catch { btn.disabled = false; btn.textContent = "📷 結果を画像にして共有"; return; }
+  btn.disabled = false; btn.textContent = "📷 結果を画像にして共有";
+  const url = URL.createObjectURL(blob);
+  const file = new File([blob], "resuba-result.png", { type: "image/png" });
+  const link = location.origin + location.pathname;
+  const text = `【レスバ結果】平均${r.average}点で${r.average >= 50 ? "勝ち!" : "負け…"} 相手: ${G.character.name} #レスバ`;
+  const o = document.createElement("div");
+  o.className = "ov";
+  o.innerHTML = `<img src="${url}" alt="結果" style="max-height:62vh;max-width:92vw;border-radius:12px;margin:auto">
+    <div class="row"><button class="btn blue sm" id="sh">共有する</button><a class="btn sm" href="${url}" download="resuba-result.png" style="text-decoration:none">画像を保存</a><button class="btn sm" id="cl">閉じる</button></div>
+    <p class="sub" style="margin:0">スマホは画像の長押しでも保存できるよ。PCは保存してXに添付してね。</p>`;
+  document.body.append(o);
+  $("#cl").onclick = () => { o.remove(); URL.revokeObjectURL(url); };
+  $("#sh").onclick = async () => {
+    try {
+      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text, url: link });
+      else window.open("https://x.com/intent/post?text=" + encodeURIComponent(text + " " + link), "_blank");
+    } catch {}
+  };
 }
 
 splash();
