@@ -215,6 +215,17 @@ export const JUDGES = [
   { id: "j50", nick: "図書館の猫", emoji: "🐈‍⬛", handle: "@toshokan_neko", job: "司書助手の猫", style: "気まぐれ。理由なく高得点か低得点をつける。" },
 ];
 
+// ===== レアキャラ審判(3戦に1回くらい登場。SSR演出つき) =====
+export const RARE_JUDGE = {
+  id: "jr01", rare: true, nick: "早川健", emoji: "👦", handle: "@Hayaken", job: "このレスバAIの創設者",
+  style: "建設的な議論と、ぶっ飛んだレスを重視する。採点は0点か100点の二択。よっぽどぶっ飛んでいて面白いときだけ100点、それ以外は0点。コメントには口ぐせの「しゃばい」「うぉww」「どわーw」を混ぜる。",
+};
+export const RARE_RATE = 1 / 3;
+function withRare(list) {
+  if (Math.random() < RARE_RATE) list[Math.floor(Math.random() * list.length)] = RARE_JUDGE;
+  return list;
+}
+
 // ===== ルーレット(同じ組み合わせが続かないようにする)=====
 function pickRandom(list, count, excludeIds = []) {
   const pool = list.filter((x) => !excludeIds.includes(x.id));
@@ -236,7 +247,7 @@ export function spinRoulette(recent = { characters: [], topics: [], judges: [] }
   return {
     character: pickRandom(CHARACTERS, 1, recent.characters)[0],
     topic: pickRandom(TOPIC_OBJECTS, 1, recent.topics)[0],
-    judges: pickRandom(JUDGES, 5, recent.judges),
+    judges: withRare(pickRandom(JUDGES, 5, recent.judges)),
   };
 }
 

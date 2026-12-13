@@ -67,6 +67,15 @@ textarea{flex:1;background:transparent;color:var(--tx);border:0;outline:0;font-s
 .line{position:absolute;left:0;right:0;bottom:50%;border-top:2px dashed #ffd400}
 .line span{position:absolute;left:76px;top:-26px;font-size:.85rem;color:#ffd400}
 .verdict{position:absolute;right:0;bottom:8px;font-size:1.7rem;font-weight:900;opacity:0}.verdict.pop{opacity:1;animation:pop .5s}
+.ssrov{background:radial-gradient(circle,#3a2a00 0%,#000 70%);overflow:hidden;justify-items:center}
+.ssrbig{font-size:5rem;font-weight:900;line-height:1;background:linear-gradient(90deg,#ffd400,#fff6a8,#ff9d00,#ffd400);background-size:200%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 1.2s linear infinite,pop .5s}
+.ssrt{color:#ffd400;font-weight:800;font-size:1.3rem;animation:blink .8s infinite}
+.ssrname{font-size:2rem;font-weight:900;color:#ffd400}
+.rain{position:absolute;inset:0;pointer-events:none}.rain span{position:absolute;top:-40px;font-size:1.8rem;animation:fall 2.6s linear infinite}
+.ssr{border-color:#ffd400!important;box-shadow:0 0 18px #ffd40080;background:linear-gradient(135deg,#2a2100,#16181c)}
+.badge{background:linear-gradient(90deg,#ffd400,#ff9d00);color:#000;font-weight:900;font-size:.7rem;border-radius:6px;padding:1px 6px}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+@keyframes shine{to{background-position:200% 0}}
 </style>
 </head>
 <body>
@@ -179,7 +188,11 @@ async function roulette() {
   app.innerHTML = `<div class="hd">${LOGO}<b>ルーレット ①</b><span class="sub">今日の相手とお題を抽選中…</span></div>
     <div class="post big" id="rp"><div id="rav"></div><div class="bd"><div><span class="nm" id="rnm"></span> <span class="id" id="rid"></span></div><div class="tx" id="rtx"></div></div></div>`;
   const show = (x, t) => { $("#rav").innerHTML = av(x.emoji, x.handle, 64); $("#rnm").textContent = x.name; $("#rid").textContent = x.handle; $("#rtx").textContent = t; };
-  for (let i = 0; i < 16; i++) { show(pick(CHARACTERS), pick(TOPICS)); await sleep(60 + i * 14); }
+  let skip = false;
+  app.insertAdjacentHTML("beforeend", `<div class="pad" id="skwrap"><button class="btn sm" id="skip">⏩ スキップ</button></div>`);
+  $("#skip").onclick = () => (skip = true);
+  for (let i = 0; i < 16 && !skip; i++) { show(pick(CHARACTERS), pick(TOPICS)); await sleep(60 + i * 14); }
+  $("#skwrap").remove();
   show(c, G.topic); $("#rp").classList.add("done");
   app.insertAdjacentHTML("beforeend", `<div class="pad"><button class="btn blue" id="next1">次へ(審判を決める)</button></div>`);
   $("#next1").scrollIntoView({ behavior: "smooth", block: "end" });
@@ -187,14 +200,20 @@ async function roulette() {
 
   app.innerHTML = `<div class="hd">${LOGO}<b>ルーレット ②</b><span class="sub">審判員5人を抽選中…</span></div>
     <div class="jrow">${G.judges.map((_, i) => `<div class="jc" id="j${i}"></div>`).join("")}</div><div id="jdet"></div>`;
+  skip = false;
+  $(".jrow").insertAdjacentHTML("afterend", `<div class="pad" id="skwrap"><button class="btn sm" id="skip">⏩ スキップ</button></div>`);
+  $("#skip").onclick = () => (skip = true);
   const tick = (i, j) => { $("#j" + i).innerHTML = `${av(j.emoji, j.handle, 60)}<div class="jn">${esc(j.nick)}</div><div class="id">${esc(j.handle)}</div>`; };
   await Promise.all(G.judges.map(async (j, i) => {
-    for (let k = 0; k < 14 + i * 6; k++) { tick(i, pick(JUDGES)); await sleep(60 + k * 9); }
-    tick(i, j); $("#j" + i).classList.add("done");
+    for (let k = 0; k < 8 + i * 3 && !skip; k++) { tick(i, pick(JUDGES)); await sleep(50 + k * 8); }
+    tick(i, j); $("#j" + i).classList.add("done"); if (j.rare) $("#j" + i).classList.add("ssr");
   }));
-  await sleep(500);
+  $("#skwrap")?.remove();
+  const rare = G.judges.find((j) => j.rare);
+  if (rare) await ssr(rare);
+  await sleep(skip ? 0 : 400);
   $("#jdet").innerHTML = `<p class="pad sub">本日の審判員はこの5人!</p>` + G.judges.map((j) =>
-    `<div class="post">${av(j.emoji, j.handle, 44)}<div class="bd"><span class="nm">${esc(j.nick)}</span> <span class="id">${esc(j.handle)}</span>
+    `<div class="post${j.rare ? " ssr" : ""}">${av(j.emoji, j.handle, 44)}<div class="bd"><span class="nm">${esc(j.nick)}</span> ${j.rare ? '<span class="badge">SSR</span>' : ""} <span class="id">${esc(j.handle)}</span>
     <div class="job">${esc(j.job)}</div><div class="tx sub">${esc(j.style)}</div></div></div>`).join("") +
     `<div class="pad"><button class="btn blue" id="go">レスバへ!</button></div>`;
   $("#go").scrollIntoView({ behavior: "smooth", block: "end" });
@@ -295,7 +314,7 @@ function result(r) {
     ${r.interrupted ? `<div class="alert">🚨 ルール違反のため強制終了。審判が全員0点をつけました。</div>` : ""}
     <div class="avg"><span id="av">0</span><small> 点(平均)</small></div>
     <div class="mw"><div class="meter"><div class="fill" id="fill"></div></div><div class="line"><span>🚩 勝ちライン 50点</span></div><div class="verdict" id="vd"></div></div>
-    <div class="jgrid">${r.judges.map((j) => `<div class="jr">${av(j.emoji, j.handle, 64)}<div class="jn">${esc(j.nick)}</div><div class="id">${esc(j.handle)}</div>
+    <div class="jgrid">${r.judges.map((j) => `<div class="jr${j.rare ? " ssr" : ""}">${av(j.emoji, j.handle, 64)}${j.rare ? '<span class="badge">SSR</span>' : ""}<div class="jn">${esc(j.nick)}</div><div class="id">${esc(j.handle)}</div>
       <div class="job">${esc(j.job)}</div><div class="sc">${j.score}<small>点</small></div><div class="cm">${esc(j.comment)}</div></div>`).join("")}</div>
     <div class="pad" style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn blue" id="share">📷 結果を画像にして共有</button><button class="btn" id="again">もう一回レスバする</button></div>`;
   window.scrollTo(0, 0);
@@ -312,6 +331,21 @@ function result(r) {
   }, 2500);
   $("#again").onclick = () => home();
   $("#share").onclick = () => shareCard(r);
+}
+
+// ---------- レアキャラ SSR 演出 ----------
+async function ssr(j) {
+  const o = document.createElement("div");
+  o.className = "ov ssrov";
+  o.innerHTML = `<div class="rain">${Array.from({ length: 26 }, (_, i) =>
+    `<span style="left:${rnd(0, 96)}%;animation-delay:${(i * 0.11).toFixed(2)}s">${pick(["✨", "🌟", "💫", "🎉", "👑"])}</span>`).join("")}</div>
+    <div class="ssrt">✨ レアキャラ登場 ✨</div><div class="ssrbig">SSR!!</div>
+    <div style="animation:pop .6s .3s backwards;justify-self:center">${av(j.emoji, j.handle, 120)}</div>
+    <div class="ssrname">${esc(j.nick)}</div><div class="id">${esc(j.handle)}</div><div class="job">${esc(j.job)}</div>
+    <p class="sub" style="margin:0">タップで閉じる</p>`;
+  document.body.append(o);
+  await Promise.race([sleep(3800), new Promise((r) => (o.onclick = r))]);
+  o.remove();
 }
 
 // ---------- 結果の画像(共有用) ----------
@@ -366,6 +400,7 @@ async function makeCard(r) {
   r.judges.forEach((j, i) => {
     const cx = 60 + 96 + i * 192;
     avatar(j.emoji, j.handle, cx, 1000, 52);
+    if (j.rare) { x.strokeStyle = "#ffd400"; x.lineWidth = 6; x.beginPath(); x.arc(cx, 1000, 57, 0, Math.PI * 2); x.stroke(); }
     x.textAlign = "center"; x.textBaseline = "alphabetic"; x.fillStyle = "#e7e9ea"; fit(j.nick, 176, 26, 800); x.fillText(j.nick, cx, 1100);
     x.fillStyle = "#71767b"; fit(j.job, 176, 22, 500); x.fillText(j.job, cx, 1135);
     x.font = `900 60px ${F}`; const sw = x.measureText(String(j.score)).width;
