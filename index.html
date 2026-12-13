@@ -60,6 +60,12 @@ textarea{flex:1;background:transparent;color:var(--tx);border:0;outline:0;font-s
 @keyframes pop{from{transform:scale(.2);opacity:0}to{transform:none;opacity:1}}
 @keyframes blink{50%{opacity:.35}}
 @keyframes bounce{50%{transform:translateY(-12px)}}
+.mw{position:relative;width:min(340px,92%);height:230px;margin:4px auto 16px}
+.meter{position:absolute;left:0;top:0;bottom:0;width:64px;border:1px solid var(--bd);border-radius:14px;background:#16181c;overflow:hidden}
+.fill{position:absolute;left:0;right:0;bottom:0;height:0;background:#f4212e}.mw.win .fill{background:var(--ac)}
+.line{position:absolute;left:0;right:0;bottom:50%;border-top:2px dashed #ffd400}
+.line span{position:absolute;left:76px;top:-26px;font-size:.85rem;color:#ffd400}
+.verdict{position:absolute;right:0;bottom:8px;font-size:1.7rem;font-weight:900;opacity:0}.verdict.pop{opacity:1;animation:pop .5s}
 </style>
 </head>
 <body>
@@ -84,12 +90,17 @@ const LOGO = `<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill
 const ME = { name: "あなた", handle: "@you_resubaer", emoji: "🙋" };
 
 let G = null, tsToken = "", tsId = null, busy = false;
+const RK = "resuba_recent";
+const getRecent = () => { try { return JSON.parse(localStorage.getItem(RK)) || {}; } catch { return {}; } };
+const saveRecent = (ids) => { try { const r = getRecent(); const add = (k, v, n) => (r[k] = [...(r[k] || []), v].flat().slice(-n)); add("characters", ids.c, 15); add("topics", ids.t, 25); add("judges", ids.j, 25); localStorage.setItem(RK, JSON.stringify(r)); } catch {} };
 
-function countUp(el, to, ms = 1200) {
+function countUp(el, to, ms = 1200, cb) {
   const t0 = performance.now();
   const f = (t) => {
     const k = Math.min(1, (t - t0) / ms);
-    el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))).toLocaleString();
+    const v = to * (1 - Math.pow(1 - k, 3));
+    el.textContent = Math.round(v).toLocaleString();
+    cb?.(v, k);
     if (k < 1) requestAnimationFrame(f);
   };
   requestAnimationFrame(f);
@@ -121,7 +132,7 @@ async function home(msg = "") {
   tsToken = "";
   app.innerHTML = `<div class="hd">${LOGO}<b>レスバ</b></div>
     <div class="hero"><h1>いま、言い返したい?</h1>
-    <p class="sub">Xの高度なくだらない投稿に、リプで言い返せ。80文字×5回で、審判5人が採点!</p></div>
+    <p class="sub">Xの高度なくだらない投稿に、リプで言い返せ。80文字×5回。審判5人の平均が50点を超えたら、あなたの勝ち!</p></div>
     <div class="trend"><small>トレンド · 日本</small><b>#今日のレスバ枠</b>
     <div id="gauge">読み込み中…</div><div class="bar"><i></i></div></div>
     <div id="ts" style="margin:14px 16px"></div>
@@ -145,8 +156,8 @@ async function home(msg = "") {
 async function start() {
   $("#start").disabled = true; $("#msg").textContent = "";
   try {
-    G = await api("start", { turnstile: tsToken });
-    G.history = []; G.turn = 0;
+    G = await api("start", { turnstile: tsToken, recent: getRecent() });
+    G.history = []; G.turn = 0; saveRecent(G.ids);
     G.character.name = G.character.name;
   } catch (e) {
     const d = e.data || {};
@@ -167,7 +178,9 @@ async function roulette() {
   const show = (x, t) => { $("#rav").innerHTML = av(x.emoji, x.handle, 64); $("#rnm").textContent = x.name; $("#rid").textContent = x.handle; $("#rtx").textContent = t; };
   for (let i = 0; i < 16; i++) { show(pick(CHARACTERS), pick(TOPICS)); await sleep(60 + i * 14); }
   show(c, G.topic); $("#rp").classList.add("done");
-  await sleep(1100);
+  app.insertAdjacentHTML("beforeend", `<div class="pad"><button class="btn blue" id="next1">次へ(審判を決める)</button></div>`);
+  $("#next1").scrollIntoView({ behavior: "smooth", block: "end" });
+  await new Promise((r) => ($("#next1").onclick = r));
 
   app.innerHTML = `<div class="hd">${LOGO}<b>ルーレット ②</b><span class="sub">審判員5人を抽選中…</span></div>
     <div class="jrow">${G.judges.map((_, i) => `<div class="jc" id="j${i}"></div>`).join("")}</div><div id="jdet"></div>`;
@@ -278,10 +291,21 @@ function result(r) {
   app.innerHTML = `<div class="hd">${LOGO}<b>結果発表</b></div>
     ${r.interrupted ? `<div class="alert">🚨 ルール違反のため強制終了。審判が全員0点をつけました。</div>` : ""}
     <div class="avg"><span id="av">0</span><small> 点(平均)</small></div>
+    <div class="mw"><div class="meter"><div class="fill" id="fill"></div></div><div class="line"><span>🚩 勝ちライン 50点</span></div><div class="verdict" id="vd"></div></div>
     <div class="jgrid">${r.judges.map((j) => `<div class="jr">${av(j.emoji, j.handle, 64)}<div class="jn">${esc(j.nick)}</div><div class="id">${esc(j.handle)}</div>
       <div class="job">${esc(j.job)}</div><div class="sc">${j.score}<small>点</small></div><div class="cm">${esc(j.comment)}</div></div>`).join("")}</div>
     <div class="pad"><button class="btn blue" id="again">もう一回レスバする</button></div>`;
-  countUp($("#av"), r.average); setTimeout(() => ($("#av").textContent = r.average), 1300);
+  const mw = $(".mw"); let crossed = false;
+  const win = () => { mw.classList.add("win"); $("#vd").textContent = "🎉 勝ち!"; $("#vd").classList.add("pop"); };
+  countUp($("#av"), r.average, 2400, (v) => {
+    $("#fill").style.height = v + "%";
+    if (!crossed && v >= 50) { crossed = true; win(); }
+  });
+  setTimeout(() => {
+    $("#av").textContent = r.average;
+    if (r.average < 50) { $("#vd").textContent = "😢 AIの勝ち…"; $("#vd").classList.add("pop"); }
+    else if (!crossed) win();
+  }, 2500);
   $("#again").onclick = () => home();
 }
 
