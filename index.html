@@ -46,9 +46,10 @@ textarea{flex:1;background:transparent;color:var(--tx);border:0;outline:0;font-s
 .jc.done{border-color:var(--ac);animation:pop .4s}
 .jn{font-weight:800;font-size:.78rem;word-break:break-all}.jc .id{font-size:.62rem;word-break:break-all}
 .job{color:var(--ac);font-size:.85rem}
-.jgrid{display:grid;grid-template-columns:repeat(5,minmax(132px,1fr));gap:8px;padding:8px 12px;overflow-x:auto}
-.jr{border:1px solid var(--bd);border-radius:16px;padding:12px 8px;text-align:center;background:#16181c;display:grid;justify-items:center;gap:2px;align-content:start}
-.jr .sc{font-size:2rem;font-weight:900}.jr small{font-size:.8rem;color:var(--sub)}.jr .cm{font-size:.85rem;margin-top:6px;text-align:left}
+.jgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px 12px}
+@media(min-width:700px){.jgrid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.jr{min-width:0;overflow-wrap:anywhere;border:1px solid var(--bd);border-radius:16px;padding:12px 8px;text-align:center;background:#16181c;display:grid;justify-items:center;gap:2px;align-content:start}
+.jr .id{font-size:.75rem}.jr .jn{font-size:.9rem}.jr .sc{font-size:2rem;font-weight:900}.jr small{font-size:.8rem;color:var(--sub)}.jr .cm{font-size:.85rem;margin-top:6px;text-align:left}
 .avg{text-align:center;font-size:4rem;font-weight:900;color:var(--ac);padding:10px}.avg small{font-size:1.2rem;color:var(--sub)}
 .alert{margin:12px 16px;padding:12px;border:1px solid #f4212e;border-radius:12px;color:#ff8a8a;background:#2a0a0d}
 .judging{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:24px}
@@ -60,7 +61,7 @@ textarea{flex:1;background:transparent;color:var(--tx);border:0;outline:0;font-s
 @keyframes pop{from{transform:scale(.2);opacity:0}to{transform:none;opacity:1}}
 @keyframes blink{50%{opacity:.35}}
 @keyframes bounce{50%{transform:translateY(-12px)}}
-.mw{position:relative;width:min(340px,92%);height:230px;margin:4px auto 16px}
+.mw{position:relative;width:min(340px,92%);height:200px;margin:4px auto 16px}
 .meter{position:absolute;left:0;top:0;bottom:0;width:64px;border:1px solid var(--bd);border-radius:14px;background:#16181c;overflow:hidden}
 .fill{position:absolute;left:0;right:0;bottom:0;height:0;background:#f4212e}.mw.win .fill{background:var(--ac)}
 .line{position:absolute;left:0;right:0;bottom:50%;border-top:2px dashed #ffd400}
@@ -129,6 +130,7 @@ async function splash() {
 
 // ---------- ホーム ----------
 async function home(msg = "") {
+  window.scrollTo(0, 0);
   tsToken = "";
   app.innerHTML = `<div class="hd">${LOGO}<b>レスバ</b></div>
     <div class="hero"><h1>いま、言い返したい?</h1>
@@ -172,6 +174,7 @@ async function start() {
 
 // ---------- ルーレット ----------
 async function roulette() {
+  window.scrollTo(0, 0);
   const c = G.character;
   app.innerHTML = `<div class="hd">${LOGO}<b>ルーレット ①</b><span class="sub">今日の相手とお題を抽選中…</span></div>
     <div class="post big" id="rp"><div id="rav"></div><div class="bd"><div><span class="nm" id="rnm"></span> <span class="id" id="rid"></span></div><div class="tx" id="rtx"></div></div></div>`;
@@ -295,6 +298,7 @@ function result(r) {
     <div class="jgrid">${r.judges.map((j) => `<div class="jr">${av(j.emoji, j.handle, 64)}<div class="jn">${esc(j.nick)}</div><div class="id">${esc(j.handle)}</div>
       <div class="job">${esc(j.job)}</div><div class="sc">${j.score}<small>点</small></div><div class="cm">${esc(j.comment)}</div></div>`).join("")}</div>
     <div class="pad"><button class="btn blue" id="again">もう一回レスバする</button></div>`;
+  window.scrollTo(0, 0);
   const mw = $(".mw"); let crossed = false;
   const win = () => { mw.classList.add("win"); $("#vd").textContent = "🎉 勝ち!"; $("#vd").classList.add("pop"); };
   countUp($("#av"), r.average, 2400, (v) => {
