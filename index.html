@@ -3,46 +3,97 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>レスバAI</title>
+<meta name="theme-color" content="#000000">
+<title>レスバ / いま言い返したいことは?</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='black'/%3E%3Ctext x='32' y='47' font-size='44' font-weight='900' text-anchor='middle' fill='white' font-family='sans-serif'%3E%E3%83%AC%3C/text%3E%3C/svg%3E">
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 <style>
-:root{--bg:#0f1419;--card:#1a2129;--line:#2f3b46;--tx:#e7e9ea;--sub:#8b98a5;--ac:#1d9bf0}
+:root{--bd:#2f3336;--tx:#e7e9ea;--sub:#71767b;--ac:#1d9bf0;--pk:#f91880}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.6}
-main{max-width:560px;margin:0 auto;padding:16px}
-h1{margin:8px 0}.sub{color:var(--sub);margin-top:0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
-.card p{margin:4px 0 0;color:var(--sub)}
-.slot{font-size:1.1rem;min-height:1.6em}.slot.done{color:var(--ac);font-weight:700}
-button{background:var(--ac);color:#fff;border:0;border-radius:999px;padding:10px 20px;font-size:1rem;font-weight:700;cursor:pointer}
-button:disabled{opacity:.4;cursor:default}
-.gauge{margin:12px 0 6px}.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .6s}
-.top{display:flex;justify-content:space-between;position:sticky;top:0;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line)}
-.post{display:flex;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
-.post .av{font-size:1.6rem}.post .t{white-space:pre-wrap;word-break:break-word}
-.post.you{background:#16202a}
-.inbox{position:sticky;bottom:0;background:var(--bg);padding:10px 0;display:flex;gap:8px;align-items:flex-end}
-textarea{flex:1;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:10px;font-size:1rem;resize:none}
-.avg{font-size:3.4rem;font-weight:800;color:var(--ac);text-align:center}.avg small{font-size:1rem;color:var(--sub)}
-.row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}
-#msg{color:#f4a261}
+body{margin:0;background:#000;color:var(--tx);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.5}
+main{max-width:760px;margin:0 auto;min-height:100vh;border-inline:1px solid var(--bd)}
+.hd{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--bd);position:sticky;top:0;background:rgba(0,0,0,.88);backdrop-filter:blur(8px);z-index:5}
+.hd svg{width:30px;height:30px}
+.pad{padding:12px 16px}.sub,.id{color:var(--sub)}
+h1{margin:0 0 6px;font-size:1.7rem}.hero{padding:20px 16px 8px}
+.trend{margin:12px 16px;padding:14px;border:1px solid var(--bd);border-radius:16px;background:#16181c}
+.trend small{color:var(--sub)}.trend b{display:block;font-size:1.1rem}
+.bar{height:8px;background:var(--bd);border-radius:9px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .8s}
+.btn{background:var(--tx);color:#000;border:0;border-radius:999px;padding:12px 24px;font-size:1rem;font-weight:800;cursor:pointer}
+.btn.blue{background:var(--ac);color:#fff}.btn:disabled{opacity:.4;cursor:default}.btn.sm{padding:8px 18px}
+.av{border-radius:50%;display:grid;place-items:center;flex:none;line-height:1}
+.post{display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid var(--bd)}
+.post .bd{min-width:0;flex:1}.nm{font-weight:800}.tx{white-space:pre-wrap;word-break:break-word}
+.post.big{font-size:1.1rem}.post.done{background:#031a2b}
+.acts{display:flex;justify-content:space-between;max-width:340px;color:var(--sub);margin-top:6px;font-size:.9rem}
+.lk.on{color:var(--pk)}
+.splash{display:grid;place-items:center;align-content:center;gap:16px;min-height:100vh}
+.splash svg{width:96px;height:96px;animation:pop .6s}
+.top{position:sticky;top:0;z-index:5;background:rgba(0,0,0,.94);border-bottom:1px solid var(--bd);padding:8px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.who{display:flex;gap:10px;align-items:center}
+.prog{text-align:right}.prog .big{font-weight:900;font-size:1.15rem;color:var(--ac)}
+.steps{display:flex;gap:5px;margin-top:4px;justify-content:flex-end}
+.steps i{width:22px;height:7px;border-radius:9px;background:var(--bd)}
+.steps i.on{background:var(--ac)}.steps i.cur{background:#0c4a73;animation:blink 1s infinite}
+.comp{position:sticky;bottom:0;background:#000;border-top:1px solid var(--bd);padding:10px 16px}
+.comp .row{display:flex;gap:10px;align-items:flex-start}.comp .end{justify-content:flex-end;align-items:center;margin-top:6px}
+textarea{flex:1;background:transparent;color:var(--tx);border:0;outline:0;font-size:1.1rem;resize:none;font-family:inherit}
+.ct{color:var(--sub);margin-right:12px}.ct.warn{color:#f4212e}
+#msg{color:#ffb84d;margin:6px 0 0;min-height:1em}
+.jrow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:8px}
+.jc{text-align:center;border:1px solid var(--bd);border-radius:14px;padding:10px 2px;min-height:140px;display:grid;justify-items:center;align-content:start;gap:4px}
+.jc.done{border-color:var(--ac);animation:pop .4s}
+.jn{font-weight:800;font-size:.78rem;word-break:break-all}.jc .id{font-size:.62rem;word-break:break-all}
+.job{color:var(--ac);font-size:.85rem}
+.jgrid{display:grid;grid-template-columns:repeat(5,minmax(132px,1fr));gap:8px;padding:8px 12px;overflow-x:auto}
+.jr{border:1px solid var(--bd);border-radius:16px;padding:12px 8px;text-align:center;background:#16181c;display:grid;justify-items:center;gap:2px;align-content:start}
+.jr .sc{font-size:2rem;font-weight:900}.jr small{font-size:.8rem;color:var(--sub)}.jr .cm{font-size:.85rem;margin-top:6px;text-align:left}
+.avg{text-align:center;font-size:4rem;font-weight:900;color:var(--ac);padding:10px}.avg small{font-size:1.2rem;color:var(--sub)}
+.alert{margin:12px 16px;padding:12px;border:1px solid #f4212e;border-radius:12px;color:#ff8a8a;background:#2a0a0d}
+.judging{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:24px}
+.judging .av{animation:bounce .8s infinite}.judging .av:nth-child(2n){animation-delay:.15s}.judging .av:nth-child(3n){animation-delay:.3s}
+.judging p{width:100%;text-align:center;margin:0}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.9);display:grid;place-content:center;text-align:center;gap:14px;z-index:20;padding:20px}
+.ov .row{display:flex;gap:8px;justify-content:center}.ov h2{color:#f4212e;font-size:2rem;margin:0}
+.foot{color:var(--sub);font-size:.8rem;padding:0 16px 24px}
+@keyframes pop{from{transform:scale(.2);opacity:0}to{transform:none;opacity:1}}
+@keyframes blink{50%{opacity:.35}}
+@keyframes bounce{50%{transform:translateY(-12px)}}
 </style>
 </head>
 <body>
 <main id="app"></main>
 <script type="module">
 import { CHARACTERS, TOPICS, JUDGES } from "./data.js";
-import { API, SITEKEY } from "./config.js"; // 設定は config.js にまとめた
+import { API, SITEKEY } from "./config.js";
 
 const $ = (s) => document.querySelector(s);
 const app = $("#app");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const LAST = 5, MAXLEN = 80;
+const LINK = /(https?:|ftp:|www\.|\b[a-z0-9-]+\.(com|net|org|jp|co|io|me|ly|gl|xyz|info|biz|cc|app|dev|site|shop|link|click)\b|t\.co|bit\.ly|ドット\s*(com|コム))/i;
+const hasLink = (s) => LINK.test(String(s).normalize("NFKC"));
+const hue = (s) => [...s].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 360;
+const av = (emoji, key, size = 48) =>
+  `<div class="av" style="width:${size}px;height:${size}px;font-size:${size * 0.55}px;background:hsl(${hue(key)} 45% 28%)">${emoji}</div>`;
+const LOGO = `<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#000" stroke="#fff" stroke-width="2"/><text x="32" y="47" font-size="44" font-weight="900" text-anchor="middle" fill="#fff" font-family="sans-serif">レ</text></svg>`;
+const ME = { name: "あなた", handle: "@you_resubaer", emoji: "🙋" };
 
 let G = null, tsToken = "", tsId = null, busy = false;
-const LAST = 5; // ユーザーのリプ回数(AIの返信は4回。5回目で採点へ)
+
+function countUp(el, to, ms = 1200) {
+  const t0 = performance.now();
+  const f = (t) => {
+    const k = Math.min(1, (t - t0) / ms);
+    el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))).toLocaleString();
+    if (k < 1) requestAnimationFrame(f);
+  };
+  requestAnimationFrame(f);
+}
 
 async function api(action, body) {
   const r = await fetch(API + "?action=" + action, {
@@ -55,28 +106,36 @@ async function api(action, body) {
   return j;
 }
 
-function setGauge(s) {
-  $("#gauge").textContent = s.text;
-  $("#bar i").style.width = s.percent + "%";
+// ---------- 起動画面(ちょっと無駄) ----------
+async function splash() {
+  app.innerHTML = `<div class="splash">${LOGO}<p id="sp" class="sub"></p></div>`;
+  for (const t of ["レスバを起動中…", "言い返す準備をしています", "口論のにおいを探知中…"]) {
+    $("#sp").textContent = t;
+    await sleep(650);
+  }
+  home();
 }
 
 // ---------- ホーム ----------
 async function home(msg = "") {
   tsToken = "";
-  app.innerHTML = `<h1>レスバAI</h1>
-    <p class="sub">Xの高度なくだらない投稿に、リプで言い返せ。5回リプしたら審判5人が採点!</p>
-    <div class="gauge" id="gauge">読み込み中…</div><div class="bar" id="bar"><i></i></div>
-    <div id="ts" style="margin:14px 0"></div>
-    <button id="start" disabled>レスバ開始</button><p id="msg">${esc(msg)}</p>`;
+  app.innerHTML = `<div class="hd">${LOGO}<b>レスバ</b></div>
+    <div class="hero"><h1>いま、言い返したい?</h1>
+    <p class="sub">Xの高度なくだらない投稿に、リプで言い返せ。80文字×5回で、審判5人が採点!</p></div>
+    <div class="trend"><small>トレンド · 日本</small><b>#今日のレスバ枠</b>
+    <div id="gauge">読み込み中…</div><div class="bar"><i></i></div></div>
+    <div id="ts" style="margin:14px 16px"></div>
+    <div class="pad"><button class="btn blue" id="start" disabled>レスバを始める</button><p id="msg" style="color:#ffb84d">${esc(msg)}</p></div>
+    <p class="foot">※リンクの送信と差別的な発言は即アウト。審判が乱入して、全員0点で強制終了します。</p>`;
   let full = false;
   try {
     const s = await api("status");
-    setGauge(s);
+    $("#gauge").textContent = s.text; $(".bar i").style.width = s.percent + "%";
     full = s.percent >= 100;
   } catch { $("#gauge").textContent = "混み具合を取得できませんでした"; }
   while (!window.turnstile) await sleep(100);
   tsId = turnstile.render("#ts", {
-    sitekey: SITEKEY,
+    sitekey: SITEKEY, theme: "dark",
     callback: (t) => { tsToken = t; $("#start").disabled = full; },
     "expired-callback": () => { tsToken = ""; $("#start").disabled = true; },
   });
@@ -84,14 +143,14 @@ async function home(msg = "") {
 }
 
 async function start() {
-  $("#start").disabled = true;
-  $("#msg").textContent = "";
+  $("#start").disabled = true; $("#msg").textContent = "";
   try {
     G = await api("start", { turnstile: tsToken });
     G.history = []; G.turn = 0;
+    G.character.name = G.character.name;
   } catch (e) {
     const d = e.data || {};
-    if (d.error === "full") { setGauge(d); $("#msg").textContent = "今日はもう満員!また明日来てね。"; return; }
+    if (d.error === "full") { $("#gauge").textContent = d.text; $(".bar i").style.width = "100%"; $("#msg").textContent = "今日はもう満員!また明日来てね。"; return; }
     $("#msg").textContent = d.error === "human" ? "人間確認に失敗しました。もう一度試してね。" : "エラーが出ました。少し待ってもう一度。";
     turnstile.reset(tsId); tsToken = "";
     return;
@@ -100,99 +159,133 @@ async function start() {
   chat();
 }
 
-// ---------- ルーレット & 審判紹介 ----------
+// ---------- ルーレット ----------
 async function roulette() {
-  app.innerHTML = `<h2>ルーレット中…</h2>
-    <div class="card"><small>相手キャラ</small><div id="r1" class="slot"></div></div>
-    <div class="card"><small>お題</small><div id="r2" class="slot"></div></div>
-    <div class="card"><small>審判員</small><div id="r3" class="slot"></div></div>`;
-  const rows = [
-    ["#r1", () => pick(CHARACTERS).name, G.character.name],
-    ["#r2", () => pick(TOPICS), G.topic],
-    ["#r3", () => pick(JUDGES).job, G.judges.map((j) => j.job).join(" / ")],
-  ];
-  for (const [sel, rnd, fin] of rows) {
-    for (let i = 0; i < 14; i++) { $(sel).textContent = rnd(); await sleep(50 + i * 12); }
-    $(sel).textContent = fin; $(sel).classList.add("done");
-    await sleep(300);
-  }
-  await sleep(400);
-  app.innerHTML = `<h2>本日の審判員</h2>` +
-    G.judges.map((j) => `<div class="card"><b>${esc(j.job)}</b><p>${esc(j.style)}</p></div>`).join("") +
-    `<button id="go">レスバへ!</button>`;
+  const c = G.character;
+  app.innerHTML = `<div class="hd">${LOGO}<b>ルーレット ①</b><span class="sub">今日の相手とお題を抽選中…</span></div>
+    <div class="post big" id="rp"><div id="rav"></div><div class="bd"><div><span class="nm" id="rnm"></span> <span class="id" id="rid"></span></div><div class="tx" id="rtx"></div></div></div>`;
+  const show = (x, t) => { $("#rav").innerHTML = av(x.emoji, x.handle, 64); $("#rnm").textContent = x.name; $("#rid").textContent = x.handle; $("#rtx").textContent = t; };
+  for (let i = 0; i < 16; i++) { show(pick(CHARACTERS), pick(TOPICS)); await sleep(60 + i * 14); }
+  show(c, G.topic); $("#rp").classList.add("done");
+  await sleep(1100);
+
+  app.innerHTML = `<div class="hd">${LOGO}<b>ルーレット ②</b><span class="sub">審判員5人を抽選中…</span></div>
+    <div class="jrow">${G.judges.map((_, i) => `<div class="jc" id="j${i}"></div>`).join("")}</div><div id="jdet"></div>`;
+  const tick = (i, j) => { $("#j" + i).innerHTML = `${av(j.emoji, j.handle, 60)}<div class="jn">${esc(j.nick)}</div><div class="id">${esc(j.handle)}</div>`; };
+  await Promise.all(G.judges.map(async (j, i) => {
+    for (let k = 0; k < 14 + i * 6; k++) { tick(i, pick(JUDGES)); await sleep(60 + k * 9); }
+    tick(i, j); $("#j" + i).classList.add("done");
+  }));
+  await sleep(500);
+  $("#jdet").innerHTML = `<p class="pad sub">本日の審判員はこの5人!</p>` + G.judges.map((j) =>
+    `<div class="post">${av(j.emoji, j.handle, 44)}<div class="bd"><span class="nm">${esc(j.nick)}</span> <span class="id">${esc(j.handle)}</span>
+    <div class="job">${esc(j.job)}</div><div class="tx sub">${esc(j.style)}</div></div></div>`).join("") +
+    `<div class="pad"><button class="btn blue" id="go">レスバへ!</button></div>`;
+  $("#go").scrollIntoView({ behavior: "smooth", block: "end" });
   await new Promise((r) => ($("#go").onclick = r));
 }
 
-// ---------- リプ画面 ----------
-function post(kind, name, text) {
+// ---------- トーク画面 ----------
+function post(w, text) {
   const d = document.createElement("div");
-  d.className = "post " + kind;
-  d.innerHTML = `<div class="av">${kind === "ai" ? "🤖" : "🙋"}</div><div><b>${esc(name)}</b><div class="t"></div></div>`;
-  d.querySelector(".t").textContent = text;
+  d.className = "post";
+  d.innerHTML = `${av(w.emoji, w.handle, 44)}<div class="bd"><div><span class="nm">${esc(w.name)}</span> <span class="id">${esc(w.handle)} · たった今</span></div>
+    <div class="tx"></div><div class="acts"><span>💬</span><span>🔁</span><span class="lk"><i>🤍</i> <b>0</b></span><span>📊</span></div></div>`;
+  d.querySelector(".tx").textContent = text;
   $("#feed").append(d);
   d.scrollIntoView({ behavior: "smooth", block: "end" });
   return d;
 }
+function setLikes(d, n) {
+  const lk = d.querySelector(".lk");
+  if (n > 0) { lk.classList.add("on"); lk.querySelector("i").textContent = "❤️"; }
+  countUp(lk.querySelector("b"), n);
+}
+function setProg() {
+  const n = G.turn;
+  $("#cnt").textContent = n >= LAST ? "採点へ!" : n === LAST - 1 ? `ラスト! ${n + 1}回目 / ${LAST}` : `いま ${n + 1}回目 / ${LAST}`;
+  $("#steps").innerHTML = [1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? "on" : i === n + 1 ? "cur" : ""}"></i>`).join("");
+}
 
 function chat() {
-  app.innerHTML = `<div class="top"><b>${esc(G.character.name)}</b><span id="cnt">0/5</span></div>
+  const c = G.character;
+  app.innerHTML = `<div class="top"><div class="who">${av(c.emoji, c.handle, 38)}<div><b>${esc(c.name)}</b><div class="id">${esc(c.handle)}</div></div></div>
+    <div class="prog"><div class="big" id="cnt"></div><div class="steps" id="steps"></div></div></div>
     <div id="feed"></div>
-    <div class="inbox"><textarea id="inp" maxlength="100" rows="2" placeholder="リプを書く(100字まで)"></textarea>
-    <button id="send">リプ</button></div><p id="msg"></p>`;
-  post("ai", G.character.name, G.topic);
+    <div class="comp"><div class="row">${av(ME.emoji, ME.handle, 40)}<textarea id="inp" rows="2" maxlength="${MAXLEN}" placeholder="返信をポスト"></textarea></div>
+    <div class="row end"><span class="ct" id="ct">0/${MAXLEN}</span><button class="btn blue sm" id="send">リプ</button></div><p id="msg"></p></div>`;
+  const p = post(c, G.topic); setLikes(p, rnd(300, 9000));
+  setProg();
+  $("#inp").oninput = () => { const n = $("#inp").value.length; $("#ct").textContent = n + "/" + MAXLEN; $("#ct").classList.toggle("warn", n >= MAXLEN - 10); };
   $("#send").onclick = send;
+}
+
+async function burst() {
+  const o = document.createElement("div");
+  o.className = "ov";
+  o.innerHTML = `<h2>🚨 審判が乱入!</h2><div class="row">${G.judges.map((j, i) =>
+    `<span style="display:inline-block;animation:pop .5s ${i * 0.12}s backwards">${av(j.emoji, j.handle, 56)}</span>`).join("")}</div>
+    <p>差別的な発言を検知しました。<br>はい、ここで試合終了〜!</p>`;
+  document.body.append(o);
+  await sleep(2800);
+  o.remove();
 }
 
 async function send() {
   const inp = $("#inp"), text = inp.value.trim();
   if (!text || busy) return;
-  busy = true; $("#send").disabled = true; $("#msg").textContent = ""; inp.value = "";
-  const mine = post("you", "あなた", text);
+  if (hasLink(text)) { $("#msg").textContent = "🚫 リンクは送れません。ここは言葉だけの戦場です。"; return; }
+  busy = true; $("#send").disabled = true; $("#msg").textContent = ""; inp.value = ""; $("#ct").textContent = "0/" + MAXLEN;
+  const mine = post(ME, text);
   if (G.turn === LAST - 1) { // 最後のリプ: AIは返さず、そのまま採点へ
-    G.history.push({ role: "user", text });
-    G.turn++; $("#cnt").textContent = G.turn + "/" + LAST;
+    G.history.push({ role: "user", text }); G.turn++; G.lastPost = mine; setProg();
     return finish();
   }
-  const ai = post("ai", G.character.name, "…");
+  const ai = post(G.character, "…");
   try {
     const r = await api("reply", { token: G.token, history: G.history, message: text });
-    ai.querySelector(".t").textContent = r.reply;
+    if (r.flagged) { ai.remove(); await burst(); return finish(); }
+    ai.querySelector(".tx").textContent = r.reply;
+    setLikes(mine, r.likes); setLikes(ai, rnd(50, 5000));
     G.history.push({ role: "user", text }, { role: "ai", text: r.reply });
-    G.turn++; $("#cnt").textContent = G.turn + "/" + LAST;
+    G.turn++; setProg();
   } catch (e) {
     mine.remove(); ai.remove(); inp.value = text;
-    $("#msg").textContent = e.data?.error === "turns"
-      ? "このレスバは回数オーバーです。ページを更新して、新しく始めてね。"
-      : "通信エラー。もう一度送ってね。";
+    const er = e.data?.error;
+    $("#msg").textContent = er === "link" ? "🚫 リンクは送れません。" : er === "turns" ? "このレスバは回数オーバーです。ページを更新してね。" : "通信エラー。もう一度送ってね。";
   }
   busy = false; $("#send").disabled = false;
 }
 
 // ---------- 採点 & 結果 ----------
 async function finish() {
-  $(".inbox").remove();
-  $("#msg").textContent = "審判が採点中…";
+  $(".comp")?.remove();
+  $("#feed").insertAdjacentHTML("beforeend", `<div class="judging" id="jg">${G.judges.map((j) => av(j.emoji, j.handle, 48)).join("")}<p class="sub">審判が採点中…</p></div>`);
+  $("#jg").scrollIntoView({ behavior: "smooth", block: "end" });
   try {
-    result(await api("judge", { token: G.token, history: G.history }));
+    const r = await api("judge", { token: G.token, history: G.history });
+    if (G.lastPost && !r.interrupted) { setLikes(G.lastPost, r.likes); await sleep(1600); }
+    result(r);
   } catch (e) {
     const d = e.data?.detail ? `(${esc(e.data.detail)}) ` : "";
-    $("#msg").innerHTML = `採点に失敗しました。${d}<button id="retry">もう一度採点</button>`;
-    $("#retry").onclick = finish;
+    $("#jg").innerHTML += `<p>採点に失敗しました。${d}<button class="btn sm" id="retry">もう一度採点</button></p>`;
+    $("#retry").onclick = () => { $("#jg").remove(); finish(); };
   }
   busy = false;
 }
 
 function result(r) {
-  app.innerHTML = `<h2>結果発表</h2>
-    <div class="avg">${r.average}<small> 点(平均)</small></div>` +
-    r.judges.map((j) => `<div class="row"><span>${esc(j.job)}</span><b>${j.score}点</b></div>`).join("") +
-    `<h3>審判のひとこと</h3>` +
-    r.comments.map((c) => `<div class="card"><b>${esc(c.job)}(${c.score}点)</b><p>${esc(c.comment)}</p></div>`).join("") +
-    `<button id="again">もう一回レスバする</button>`;
+  app.innerHTML = `<div class="hd">${LOGO}<b>結果発表</b></div>
+    ${r.interrupted ? `<div class="alert">🚨 ルール違反のため強制終了。審判が全員0点をつけました。</div>` : ""}
+    <div class="avg"><span id="av">0</span><small> 点(平均)</small></div>
+    <div class="jgrid">${r.judges.map((j) => `<div class="jr">${av(j.emoji, j.handle, 64)}<div class="jn">${esc(j.nick)}</div><div class="id">${esc(j.handle)}</div>
+      <div class="job">${esc(j.job)}</div><div class="sc">${j.score}<small>点</small></div><div class="cm">${esc(j.comment)}</div></div>`).join("")}</div>
+    <div class="pad"><button class="btn blue" id="again">もう一回レスバする</button></div>`;
+  countUp($("#av"), r.average); setTimeout(() => ($("#av").textContent = r.average), 1300);
   $("#again").onclick = () => home();
 }
 
-home();
+splash();
 </script>
 </body>
 </html>
